@@ -46,10 +46,13 @@ function onConfigChange() {
 // --- Editor
 
 /** Rebuilds the option rows. Only needed when rows are added or removed. */
-function renderOptions(focusIndex = null) {
+function renderOptions() {
   $("options").replaceChildren(...config.options.map(createRow));
   refresh();
-  if (focusIndex !== null) $("options").children[focusIndex]?.querySelector(".name").focus();
+}
+
+function focusOption(index) {
+  $("options").children[index]?.querySelector(".name").focus();
 }
 
 /** Updates everything derived from the config, without touching the inputs. */
@@ -95,12 +98,13 @@ function createRow(option, index) {
     onConfigChange();
   });
   name.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.isComposing) {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
       event.preventDefault();
       insertOption(index + 1);
-    } else if (event.key === "Backspace" && !name.value && config.options.length > 1) {
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
-      removeOption(index, Math.max(index - 1, 0));
+      focusOption(index + (event.key === "ArrowUp" ? -1 : 1));
     }
   });
 
@@ -116,14 +120,15 @@ function createRow(option, index) {
 function insertOption(index) {
   if (config.options.length >= MAX_OPTIONS) return;
   config.options.splice(index, 0, newOption());
-  renderOptions(index);
+  renderOptions();
+  focusOption(index);
   onConfigChange();
 }
 
-function removeOption(index, focusIndex = null) {
+function removeOption(index) {
   config.options.splice(index, 1);
   if (!config.options.length) config.options.push(newOption());
-  renderOptions(focusIndex);
+  renderOptions();
   onConfigChange();
 }
 
