@@ -365,8 +365,19 @@ main {
   width: 2.75rem;
 }
 
+/* Lines up with the three buttons in the top bar. */
+.editor-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.editor-actions .button {
+  padding: 0 0.25rem;
+}
+
 .add {
-  width: 100%;
+  grid-column: span 2;
 }
 
 .add:disabled {

@@ -143,6 +143,18 @@ function removeOption(index) {
   onConfigChange();
 }
 
+/** Sorts the options alphabetically, with unnamed ones last. */
+function sortOptions() {
+  const isBlank = (option) => !option.name.trim();
+  config.options.sort(
+    (a, b) =>
+      isBlank(a) - isBlank(b) ||
+      a.name.trim().localeCompare(b.name.trim(), undefined, { numeric: true }),
+  );
+  renderOptions();
+  onConfigChange();
+}
+
 // --- Spinning
 
 function setSpinning(value) {
@@ -226,6 +238,7 @@ $("title").addEventListener("input", (event) => {
   onConfigChange();
 });
 $("add").addEventListener("click", () => insertOption(config.options.length));
+$("sort").addEventListener("click", sortOptions);
 $("spin").addEventListener("click", spin);
 $("wheel").addEventListener("click", spin);
 $("again").addEventListener("click", async () => {
