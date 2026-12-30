@@ -16,7 +16,7 @@ const LANDING_PAUSE_MS = 700;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const sound = new Sound();
-const wheel = new Wheel($("wheel"), onTick);
+const wheel = new Wheel($("wheel"), $("pointer"), () => sound.tick());
 
 let config = structuredClone(DEFAULT_CONFIG);
 let spinning = false;
@@ -145,14 +145,6 @@ function removeOption(index, focusIndex = null) {
 
 // --- Spinning
 
-function onTick() {
-  sound.tick();
-  $("pointer").animate([{ transform: "rotate(-22deg)" }, { transform: "rotate(0)" }], {
-    duration: 160,
-    easing: "ease-out",
-  });
-}
-
 function setSpinning(value) {
   spinning = value;
   $("topbar").inert = value;
@@ -170,12 +162,8 @@ async function spin() {
   $("stage").scrollIntoView({ block: "nearest", behavior: "smooth" });
 
   const index = pickWeighted(options.map((option) => option.weight));
-  const completed = await wheel.spin(
-    index,
-    reducedMotion.matches
-      ? { duration: 1200, turns: 1 }
-      : { duration: 7000 + Math.random() * 2000, turns: 8 + Math.floor(Math.random() * 3) },
-  );
+  const speed = reducedMotion.matches ? 150 : 650 + Math.random() * 250;
+  const completed = await wheel.spin(index, speed);
   if (completed) {
     sound.win();
     await new Promise((resolve) => setTimeout(resolve, LANDING_PAUSE_MS));

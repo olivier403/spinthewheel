@@ -1,3 +1,5 @@
+import { createPins, pinAt, planSpin } from "./motion.js";
+
 const INK = "#14172a";
 const WHITE = "#ffffff";
 const RIM = "#2b3152";
@@ -14,14 +16,21 @@ export const PALETTE = [
 ];
 
 const FULL_TURN = 360;
-const WIND_UP_DEGREES = 14;
-const WIND_UP_MS = 650;
-const PEG_SPACING_DEGREES = 20;
+const POINTER_SNAP_MS = 45;
+
+// Relative to the size of the wheel. The pivot must match `.pointer` in the CSS.
+const RIM_WIDTH = 0.032;
+const PIN_DISTANCE = 0.5 - RIM_WIDTH / 2;
+const POINTER_PIVOT_HEIGHT = 0.06;
 
 const toRadians = (degrees) => (degrees * Math.PI) / 180;
-const mod = (value, n) => ((value % n) + n) % n;
-const easeInOut = (t) => (1 - Math.cos(Math.PI * t)) / 2;
-const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+
+/** The angle at which the pointer rests against a pin that has pushed it this far. */
+function pointerBend(travel) {
+  const sideways = toRadians(travel) * PIN_DISTANCE;
+  const distanceToPin = POINTER_PIVOT_HEIGHT + RIM_WIDTH / 2;
+  return (Math.atan(sideways / distanceToPin) * 180) / Math.PI;
+}
 
 export function segmentColor(index, count) {
   // Without this the last slice could match the first one, which it touches.
@@ -42,15 +51,20 @@ export function pickWeighted(weights) {
  */
 export class Wheel {
   #canvas;
+  #pointer;
   #onTick;
   #segments = [];
-  #pegs = [];
-  #rotation = 0;
+  #pins = [];
+  // Slightly turned, so that the pointer doesn't start out on a pin.
+  #rotation = -8;
+  #bend = 0;
   #cancelSpin = null;
 
-  /** @param onTick called whenever a peg on the rim passes the pointer */
-  constructor(canvas, onTick) {
+  /** @param onTick called whenever the pointer snaps back from a pin on the rim */
+  constructor(canvas, pointer, onTick) {
     this.#canvas = canvas;
+    this.#canvas.style.transform = `rotate(${this.#rotation}deg)`;
+    this.#pointer = pointer;
     this.#onTick = onTick;
     new ResizeObserver(() => this.#draw()).observe(canvas);
   }
@@ -66,42 +80,35 @@ export class Wheel {
       start += sweep;
       return segment;
     });
-    // One peg on every slice boundary, plus extras so that wide slices tick too.
-    this.#pegs = this.#segments.flatMap(({ start, sweep }) => {
-      const count = Math.max(1, Math.round(sweep / PEG_SPACING_DEGREES));
-      return Array.from({ length: count }, (_, i) => start + (i * sweep) / count);
-    });
+    this.#pins = createPins(this.#segments);
+    // Changing the options can move a pin to where the pointer is.
+    const current = this.#pins.length ? pinAt(this.#pins, this.#rotation) : null;
+    this.#bendPointer(current?.isTouching ? pointerBend(current.travel) : 0);
     this.#draw();
   }
 
-  /** Spins to the given option. Resolves to false if the spin was cancelled. */
-  spin(index, { duration, turns }) {
-    const { start, sweep } = this.#segments[index];
-    // Anywhere in the slice, so near misses happen, but never exactly on a line.
-    const landing = start + sweep * (0.03 + 0.94 * Math.random());
-    const from = this.#rotation;
-    const pulledBack = from - WIND_UP_DEGREES;
-    const target = from + turns * FULL_TURN + mod(-landing - from, FULL_TURN);
+  /**
+   * Spins to the given option, launched at roughly the given speed in degrees per
+   * second. Resolves to false if the spin was cancelled.
+   */
+  spin(index, speed) {
+    const { length, positionAt } = planSpin(this.#pins, index, this.#rotation, speed);
 
     return new Promise((resolve) => {
       let frame = 0;
       let startTime = null;
+      let previousTime = null;
       const finish = (completed) => {
         cancelAnimationFrame(frame);
         this.#cancelSpin = null;
-        this.#rotation = mod(this.#rotation, FULL_TURN);
+        this.#rotation %= FULL_TURN;
         resolve(completed);
       };
       const step = (now) => {
         startTime ??= now;
-        const elapsed = now - startTime;
-        const progress = Math.min((elapsed - WIND_UP_MS) / duration, 1);
-        if (progress < 0) {
-          this.#rotate(from - WIND_UP_DEGREES * easeInOut(elapsed / WIND_UP_MS));
-        } else {
-          this.#rotate(pulledBack + (target - pulledBack) * easeOutCubic(progress));
-        }
-        if (progress === 1) finish(true);
+        this.#rotate(positionAt(now - startTime), now - (previousTime ?? now));
+        previousTime = now;
+        if (now - startTime >= length) finish(true);
         else frame = requestAnimationFrame(step);
       };
       this.#cancelSpin = () => finish(false);
@@ -109,18 +116,29 @@ export class Wheel {
     });
   }
 
-  #pegAtPointer() {
-    const angle = mod(-this.#rotation, FULL_TURN);
-    return this.#pegs.findLastIndex((peg) => peg <= angle);
-  }
+  #rotate(rotation, elapsedMs) {
+    const before = pinAt(this.#pins, this.#rotation);
+    const after = pinAt(this.#pins, rotation);
+    const hasReleased =
+      rotation > this.#rotation &&
+      (before.index === after.index
+        ? before.isTouching && !after.isTouching
+        : before.isTouching || !after.isTouching);
 
-  #rotate(rotation) {
-    const previousPeg = this.#pegAtPointer();
-    const isForward = rotation > this.#rotation;
     this.#rotation = rotation;
     // Rotating the element instead of redrawing keeps this smooth on phones.
     this.#canvas.style.transform = `rotate(${rotation}deg)`;
-    if (isForward && this.#pegAtPointer() !== previousPeg) this.#onTick();
+
+    let bend = this.#bend * Math.exp(-elapsedMs / POINTER_SNAP_MS);
+    if (hasReleased) bend = Math.max(bend, pointerBend(before.pin.reach));
+    if (after.isTouching) bend = Math.max(bend, pointerBend(after.travel));
+    this.#bendPointer(bend);
+    if (hasReleased) this.#onTick();
+  }
+
+  #bendPointer(degrees) {
+    this.#bend = degrees;
+    this.#pointer.style.transform = `rotate(${-degrees}deg)`;
   }
 
   #draw() {
@@ -133,7 +151,7 @@ export class Wheel {
     ctx.scale(scale, scale);
     ctx.translate(size / 2, size / 2);
     const radius = size / 2;
-    const rim = Math.max(10, size * 0.032);
+    const rim = size * RIM_WIDTH;
 
     ctx.fillStyle = RIM;
     ctx.beginPath();
@@ -149,9 +167,9 @@ export class Wheel {
     for (const segment of this.#segments) this.#drawSegment(ctx, segment, radius - rim);
 
     ctx.fillStyle = WHITE;
-    for (const peg of this.#pegs) {
-      const angle = toRadians(peg - 90);
-      const distance = radius - rim / 2;
+    for (const pin of this.#pins) {
+      const angle = toRadians(pin.angle - 90);
+      const distance = size * PIN_DISTANCE;
       ctx.beginPath();
       ctx.arc(Math.cos(angle) * distance, Math.sin(angle) * distance, rim * 0.2, 0, Math.PI * 2);
       ctx.fill();

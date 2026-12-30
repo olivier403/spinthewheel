@@ -136,8 +136,7 @@ main {
   flex: 1;
   align-content: start;
   gap: 0.75rem;
-  /* Room for the pointer, which sticks out above the wheel. */
-  padding-top: 1.75rem;
+  padding-top: 0.75rem;
   padding-bottom: max(2rem, env(safe-area-inset-bottom));
   /* The turning canvas and the zoom reach outside the stage. Without this they
      make the page scrollable. On body it would still let phones widen the page. */
@@ -148,9 +147,10 @@ main {
   position: relative;
   /* Leaves room below for the zoom while spinning. */
   width: min(100%, 72svh);
-  margin-inline: auto;
+  /* The top margin is 8% of the width: room for the pointer, which sticks out. */
+  margin: min(8%, 5.76svh) auto 0;
   aspect-ratio: 1;
-  scroll-margin-top: 1.25rem;
+  scroll-margin-top: 4rem;
   transform-origin: 50% 0;
   transition: transform 0.6s ease-out;
 }
@@ -166,11 +166,12 @@ main {
 
 .pointer {
   position: absolute;
-  top: -2.5%;
+  top: -7%;
   left: calc(50% - 4%);
   width: 8%;
   aspect-ratio: 4 / 5;
-  transform-origin: 50% 20%;
+  /* wheel.js relies on this pivot to bend the pointer around the pins. */
+  transform-origin: 50% 10%;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
 }
 
@@ -178,7 +179,7 @@ main {
   content: "";
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: radial-gradient(circle at 50% 14%, var(--rim) 9%, #fff 10%);
   clip-path: polygon(50% 100%, 0 22%, 14% 0, 86% 0, 100% 22%);
 }
 

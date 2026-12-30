@@ -12,7 +12,7 @@ export class Sound {
   }
 
   tick() {
-    // At full speed pegs pass faster than the ear can separate.
+    // At full speed pins pass faster than the ear can separate.
     const now = performance.now();
     if (now - this.#lastTick < 35) return;
     this.#lastTick = now;
