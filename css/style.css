@@ -1,0 +1,504 @@
+:root {
+  color-scheme: light dark;
+  --ink: #14172a;
+  --rim: #2b3152;
+  --page: light-dark(#eef0f6, #171a2b);
+  --surface: light-dark(#ffffff, #23273d);
+  --line: light-dark(#d3d7e5, #3b415e);
+  --body: light-dark(#14172a, #f1f3fb);
+  --muted: light-dark(#5b617a, #a6adc8);
+  --accent: light-dark(#3457d5, #8fa6ff);
+  --on-accent: light-dark(#ffffff, #14172a);
+  --rounded: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  /* Keeps the layout from shifting when a scrollbar comes or goes. */
+  scrollbar-gutter: stable;
+}
+
+html:has(.result[open]) {
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  /* svh rather than dvh, which changes as phones collapse their address bar. */
+  min-height: 100svh;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  background: var(--page);
+  color: var(--body);
+  font: 1rem/1.4 var(--rounded);
+  transition: background-color 0.8s;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a.button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--body);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button-primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Top bar */
+
+.topbar,
+main {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+.topbar {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.title {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+.title::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+/* Fixed widths, so that changing a label doesn't move the other buttons. */
+#sound {
+  width: 6.75rem;
+}
+
+#share {
+  width: 7.75rem;
+}
+
+/* Wheel */
+
+main {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 0.75rem;
+  /* Room for the pointer, which sticks out above the wheel. */
+  padding-top: 1.75rem;
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  /* The turning canvas and the zoom reach outside the stage. Without this they
+     make the page scrollable. On body it would still let phones widen the page. */
+  overflow: clip;
+}
+
+.stage {
+  position: relative;
+  /* Leaves room below for the zoom while spinning. */
+  width: min(100%, 72svh);
+  margin-inline: auto;
+  aspect-ratio: 1;
+  scroll-margin-top: 1.25rem;
+  transform-origin: 50% 0;
+  transition: transform 0.6s ease-out;
+}
+
+.wheel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.pointer {
+  position: absolute;
+  top: -2.5%;
+  left: calc(50% - 4%);
+  width: 8%;
+  aspect-ratio: 4 / 5;
+  transform-origin: 50% 20%;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+}
+
+.pointer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  clip-path: polygon(50% 100%, 0 22%, 14% 0, 86% 0, 100% 22%);
+}
+
+.hub {
+  position: absolute;
+  inset: 39%;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 0 0 0.35rem var(--rim);
+  font-size: clamp(1.1rem, 4.5vw, 1.75rem);
+  font-weight: 800;
+  transition: scale 0.15s;
+}
+
+.hub:disabled {
+  color: #7a8099;
+}
+
+@media (hover: hover) {
+  .hub:hover:not(:disabled) {
+    scale: 1.06;
+  }
+}
+
+.hub:active:not(:disabled) {
+  scale: 0.95;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Editor */
+
+.editor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.editor h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.weight-heading {
+  /* Centers the label above the steppers, left of the remove buttons. */
+  width: 6.5rem;
+  margin-right: 2.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  height: 3rem;
+  padding-left: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.option:focus-within {
+  border-color: var(--accent);
+}
+
+.swatch {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0.625rem;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+}
+
+.name:focus-visible,
+.weight:focus-visible {
+  outline: none;
+}
+
+.chance {
+  min-width: 2.75rem;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper {
+  display: flex;
+  flex: none;
+  width: 6.5rem;
+  height: 100%;
+}
+
+.stepper button,
+.remove {
+  flex: none;
+  width: 2.25rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+.stepper button:hover,
+.remove:hover {
+  color: var(--body);
+}
+
+.weight {
+  width: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.weight:focus {
+  text-decoration: underline;
+}
+
+.remove {
+  width: 2.75rem;
+}
+
+.add {
+  width: 100%;
+}
+
+.add:disabled {
+  opacity: 0.5;
+}
+
+.tip {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* The lights stay down from the start of a spin until the result is closed, while
+   the view slowly closes in on the pointer. */
+
+.topbar,
+.editor {
+  transition: opacity 0.8s;
+}
+
+.dimmed {
+  background: #0b0d18;
+}
+
+/* Also colors the scrollbar gutter, which the dialog can't cover. */
+body:has(.result[open]) {
+  background: var(--fill);
+}
+
+.dimmed .topbar,
+.dimmed .editor {
+  opacity: 0.12;
+}
+
+.zooming .stage {
+  transform: scale(1.12);
+  transition: transform 8s ease-in;
+}
+
+/* Result: the winning color floods the screen from the pointer. */
+
+.result {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 1.5rem;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+}
+
+.result[open] {
+  display: grid;
+  place-items: center;
+  animation: flood 0.7s ease-in-out;
+}
+
+@keyframes flood {
+  from {
+    clip-path: circle(0 at var(--origin));
+  }
+  to {
+    clip-path: circle(150vmax at var(--origin));
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.result-content {
+  position: relative;
+  max-width: 100%;
+  text-align: center;
+}
+
+.result-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.winner {
+  margin: 0.5rem 0 2rem;
+  font-size: clamp(2.5rem, calc(110vw / var(--longest-word)), 8rem);
+  font-weight: 900;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.result .button {
+  border: 2px solid var(--text);
+  background: var(--fill);
+  color: var(--text);
+}
+
+.result .button:first-child {
+  background: var(--text);
+  color: var(--fill);
+}
+
+.result :focus-visible {
+  outline-color: var(--text);
+}
+
+@media (min-width: 56rem) {
+  .topbar,
+  main {
+    padding-inline: 2rem;
+  }
+
+  .topbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .title {
+    text-align: left;
+  }
+
+  main {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    align-items: start;
+    gap: 3rem;
+  }
+
+  .stage-area {
+    position: sticky;
+    top: 1.75rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .actions .button {
+    flex: 1 1 0;
+    padding: 0 0.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .chance {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result[open] {
+    animation: none;
+  }
+
+  .zooming .stage {
+    transform: none;
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spin the wheel</title>
+    <meta name="description" content="Add your options, spin the wheel, share the link." />
+    <meta property="og:title" content="Spin the wheel" />
+    <meta property="og:description" content="Add your options, spin the wheel, share the link." />
+    <meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171a2b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <header id="topbar" class="topbar">
+      <input
+        id="title"
+        class="title"
+        type="text"
+        maxlength="80"
+        placeholder="What are we deciding?"
+        aria-label="Wheel title"
+        autocomplete="off"
+      />
+      <div class="actions">
+        <button id="sound" class="button" type="button">Sound on</button>
+        <!-- A regular link, so the browser's back button returns to the previous wheel. -->
+        <a class="button" href="#w=">New wheel</a>
+        <button id="share" class="button button-primary" type="button">Share link</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="stage-area" aria-label="Wheel">
+        <div id="stage" class="stage">
+          <canvas id="wheel" class="wheel" aria-hidden="true"></canvas>
+          <div id="pointer" class="pointer" aria-hidden="true"></div>
+          <button id="spin" class="hub" type="button">Spin</button>
+        </div>
+        <p id="hint" class="hint">Add at least two options to spin.</p>
+      </section>
+
+      <section id="editor" class="editor" aria-labelledby="options-heading">
+        <div class="editor-head">
+          <h2 id="options-heading">Options</h2>
+          <span class="weight-heading">Weight</span>
+        </div>
+        <ul id="options" class="options"></ul>
+        <button id="add" class="button add" type="button">Add option</button>
+        <p class="tip">A higher weight makes a bigger slice. Paste a list to add many at once.</p>
+      </section>
+    </main>
+
+    <dialog id="result" class="result" aria-labelledby="winner">
+      <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+      <div class="result-content">
+        <p id="result-title" class="result-title"></p>
+        <p id="winner" class="winner"></p>
+        <div class="result-actions">
+          <button id="again" class="button" type="button">Spin again</button>
+          <button id="close" class="button" type="button">Back to wheel</button>
+        </div>
+      </div>
+    </dialog>
+
+    <template id="option-template">
+      <li class="option">
+        <span class="swatch"></span>
+        <input
+          class="name"
+          type="text"
+          maxlength="60"
+          aria-label="Option name"
+          autocomplete="off"
+          enterkeyhint="next"
+        />
+        <span class="chance"></span>
+        <div class="stepper">
+          <button class="less" type="button" aria-label="Decrease weight">−</button>
+          <input class="weight" type="text" inputmode="numeric" maxlength="2" aria-label="Weight" />
+          <button class="more" type="button" aria-label="Increase weight">+</button>
+        </div>
+        <button class="remove" type="button" aria-label="Remove option">×</button>
+      </li>
+    </template>
+  </body>
+</html>
