@@ -2,7 +2,8 @@
  * Wheel configuration and its URL format.
  *
  * A wheel is `{ title, options: [{ name, weight }] }`, stored in the URL hash as
- * `#t=Title&o=First&o=Second&w=1,3`. The hash is never sent to the server.
+ * `#t=Title&o=First&o=Second&w=1,3`. Options with weight 0 stay in the list, but are not
+ * on the wheel. The hash is never sent to the server.
  */
 
 export const MAX_WEIGHT = 99;
@@ -21,7 +22,7 @@ export const DEFAULT_CONFIG = {
 
 export function parseWeight(value) {
   const weight = Number.parseInt(value, 10);
-  return Number.isNaN(weight) ? 1 : Math.min(Math.max(weight, 1), MAX_WEIGHT);
+  return Number.isNaN(weight) ? 1 : Math.min(Math.max(weight, 0), MAX_WEIGHT);
 }
 
 export function encodeConfig({ title, options }) {

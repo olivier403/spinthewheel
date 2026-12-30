@@ -32,10 +32,30 @@ function pointerBend(travel) {
   return (Math.atan(sideways / distanceToPin) * 180) / Math.PI;
 }
 
-export function segmentColor(index, count) {
-  // Without this the last slice could match the first one, which it touches.
-  const wraps = index > 0 && index === count - 1 && index % PALETTE.length === 0;
-  return PALETTE[wraps ? 4 : index % PALETTE.length];
+/**
+ * Picks a color for each slice, given the places of their options in the full list.
+ * Options keep their color when others are taken off the wheel, unless that puts two
+ * slices of the same color side by side.
+ */
+export function sliceColors(places) {
+  const preferred = places.map((place) => place % PALETTE.length);
+  const chosen = [];
+  preferred.forEach((color, i) => {
+    const isLast = i > 0 && i === places.length - 1;
+    const previous = chosen[i - 1];
+    const next = isLast ? chosen[0] : preferred[i + 1];
+    if (color !== previous && !(isLast && color === next)) {
+      chosen.push(color);
+      return;
+    }
+    // Look for a replacement halfway along the palette, away from the usual neighbors.
+    let replacement = (color + 4) % PALETTE.length;
+    while (replacement === previous || replacement === next) {
+      replacement = (replacement + 1) % PALETTE.length;
+    }
+    chosen.push(replacement);
+  });
+  return chosen.map((color) => PALETTE[color]);
 }
 
 /** Picks a random index, with probability proportional to its weight. */
@@ -69,14 +89,18 @@ export class Wheel {
     new ResizeObserver(() => this.#draw()).observe(canvas);
   }
 
-  /** Replaces the options shown, and cancels any spin in progress. */
-  setOptions(options) {
+  /**
+   * Replaces the slices shown, and cancels any spin in progress.
+   *
+   * @param slices the slices as `{ name, weight, color }`
+   */
+  setSlices(slices) {
     this.#cancelSpin?.();
-    const total = options.reduce((sum, option) => sum + option.weight, 0);
+    const total = slices.reduce((sum, slice) => sum + slice.weight, 0);
     let start = 0;
-    this.#segments = options.map(({ name, weight }, i) => {
+    this.#segments = slices.map(({ name, weight, color }) => {
       const sweep = (weight / total) * FULL_TURN;
-      const segment = { name, start, sweep, color: segmentColor(i, options.length) };
+      const segment = { name, start, sweep, color };
       start += sweep;
       return segment;
     });

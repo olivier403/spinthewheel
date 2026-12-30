@@ -285,6 +285,16 @@ main {
   background: var(--line);
 }
 
+/* Options with weight 0 */
+.off .name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.off .weight {
+  color: var(--muted);
+}
+
 .name {
   flex: 1;
   min-width: 0;
@@ -328,9 +338,13 @@ main {
   font-size: 1.25rem;
 }
 
-.stepper button:hover,
+.stepper button:hover:enabled,
 .remove:hover {
   color: var(--body);
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
 }
 
 .weight {

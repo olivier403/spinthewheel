@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, MAX_OPTIONS, decodeConfig, encodeConfig, parseWeight } from "./config.js";
 import { Sound, launchConfetti } from "./effects.js";
-import { PALETTE, Wheel, pickWeighted, segmentColor } from "./wheel.js";
+import { PALETTE, Wheel, pickWeighted, sliceColors } from "./wheel.js";
 
 const $ = (id) => document.getElementById(id);
 const BLANK_ROWS = 3;
@@ -16,7 +16,19 @@ let spinning = false;
 let urlTimer;
 
 const newOption = () => ({ name: "", weight: 1 });
-const activeOptions = () => config.options.filter((option) => option.name.trim());
+
+/** The slices on the wheel: every option that has a name and a weight above 0. */
+function activeSlices() {
+  const named = config.options.filter((option) => option.name.trim());
+  const active = named.filter((option) => option.weight > 0);
+  const colors = sliceColors(active.map((option) => named.indexOf(option)));
+  return active.map((option, i) => ({
+    option,
+    name: option.name,
+    weight: option.weight,
+    color: colors[i],
+  }));
+}
 
 // --- Configuration and URL
 
@@ -57,25 +69,24 @@ function focusOption(index) {
 
 /** Updates everything derived from the config, without touching the inputs. */
 function refresh() {
-  const active = activeOptions();
-  const total = active.reduce((sum, option) => sum + option.weight, 0);
+  const slices = activeSlices();
+  const total = slices.reduce((sum, slice) => sum + slice.weight, 0);
 
   config.options.forEach((option, i) => {
     const row = $("options").children[i];
-    const position = active.indexOf(option);
-    const isActive = position !== -1;
-    row.querySelector(".swatch").style.background = isActive
-      ? segmentColor(position, active.length).fill
-      : "";
-    row.querySelector(".chance").textContent = isActive
-      ? `${Math.round((option.weight / total) * 100)}%`
+    const slice = slices.find((slice) => slice.option === option);
+    row.classList.toggle("off", option.weight === 0);
+    row.querySelector(".swatch").style.background = slice?.color.fill ?? "";
+    row.querySelector(".less").disabled = option.weight === 0;
+    row.querySelector(".chance").textContent = slice
+      ? `${Math.round((slice.weight / total) * 100)}%`
       : "";
   });
 
-  wheel.setOptions(active);
-  $("spin").disabled = active.length < 2;
+  wheel.setSlices(slices);
+  $("spin").disabled = slices.length < 2;
   // Not `hidden`: that would move the option being typed in on phones.
-  $("hint").style.visibility = active.length < 2 ? "visible" : "hidden";
+  $("hint").style.visibility = slices.length < 2 ? "visible" : "hidden";
   $("add").disabled = config.options.length >= MAX_OPTIONS;
   document.title = config.title.trim() || "Spin the wheel";
 }
@@ -138,19 +149,19 @@ function setSpinning(value) {
   spinning = value;
   $("topbar").inert = value;
   $("editor").inert = value;
-  $("spin").disabled = value || activeOptions().length < 2;
+  $("spin").disabled = value || activeSlices().length < 2;
 }
 
 async function spin() {
-  const options = activeOptions();
-  if (spinning || options.length < 2) return;
+  const slices = activeSlices();
+  if (spinning || slices.length < 2) return;
 
   sound.unlock();
   setSpinning(true);
   document.body.classList.add("dimmed", "zooming");
   $("stage").scrollIntoView({ block: "nearest", behavior: "smooth" });
 
-  const index = pickWeighted(options.map((option) => option.weight));
+  const index = pickWeighted(slices.map((slice) => slice.weight));
   const speed = reducedMotion.matches ? 150 : 650 + Math.random() * 250;
   const completed = await wheel.spin(index, speed);
   if (completed) {
@@ -158,7 +169,7 @@ async function spin() {
     await new Promise((resolve) => setTimeout(resolve, LANDING_PAUSE_MS));
   }
   setSpinning(false);
-  if (completed) showResult(options[index].name, segmentColor(index, options.length));
+  if (completed) showResult(slices[index]);
   else resetView();
 }
 
@@ -166,7 +177,7 @@ function resetView() {
   document.body.classList.remove("dimmed", "zooming");
 }
 
-function showResult(name, color) {
+function showResult({ name, color }) {
   const dialog = $("result");
   const pointer = $("pointer").getBoundingClientRect();
   const longestWord = Math.max(6, ...name.split(/\s+/).map((word) => word.length));
