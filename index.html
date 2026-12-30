@@ -25,7 +25,14 @@
         autocomplete="off"
       />
       <div class="actions">
-        <button id="sound" class="button" type="button">Sound on</button>
+        <button id="sound" class="button" type="button" aria-pressed="true">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+            <path class="sound-waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+            <path class="sound-muted" d="M16 9.5l5 5M21 9.5l-5 5" />
+          </svg>
+          Sound
+        </button>
         <!-- A regular link, so the browser's back button returns to the previous wheel. -->
         <a class="button" href="#w=">New wheel</a>
         <button id="copy" class="button button-primary" type="button">Copy link</button>

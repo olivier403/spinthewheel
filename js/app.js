@@ -201,7 +201,7 @@ async function copyLink() {
 
 function setSound(enabled) {
   sound.enabled = enabled;
-  $("sound").textContent = enabled ? "Sound on" : "Sound off";
+  $("sound").ariaPressed = enabled;
   localStorage.setItem("sound", enabled ? "on" : "off");
 }
 
