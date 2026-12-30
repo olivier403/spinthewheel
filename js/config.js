@@ -24,10 +24,6 @@ export function parseWeight(value) {
   return Number.isNaN(weight) ? 1 : Math.min(Math.max(weight, 1), MAX_WEIGHT);
 }
 
-export function cleanName(name) {
-  return name.trim().slice(0, MAX_NAME_LENGTH);
-}
-
 export function encodeConfig({ title, options }) {
   const named = options.filter((option) => option.name.trim());
   const params = new URLSearchParams();
@@ -49,7 +45,10 @@ export function decodeConfig(hash) {
   const options = params
     .getAll("o")
     .slice(0, MAX_OPTIONS)
-    .map((name, i) => ({ name: cleanName(name), weight: parseWeight(weights[i]) }))
+    .map((name, i) => ({
+      name: name.trim().slice(0, MAX_NAME_LENGTH),
+      weight: parseWeight(weights[i]),
+    }))
     .filter((option) => option.name);
   return { title: (params.get("t") ?? "").slice(0, MAX_TITLE_LENGTH), options };
 }

@@ -1,11 +1,4 @@
-import {
-  DEFAULT_CONFIG,
-  MAX_OPTIONS,
-  cleanName,
-  decodeConfig,
-  encodeConfig,
-  parseWeight,
-} from "./config.js";
+import { DEFAULT_CONFIG, MAX_OPTIONS, decodeConfig, encodeConfig, parseWeight } from "./config.js";
 import { Sound, launchConfetti } from "./effects.js";
 import { PALETTE, Wheel, pickWeighted, segmentColor } from "./wheel.js";
 
@@ -22,7 +15,7 @@ let config = structuredClone(DEFAULT_CONFIG);
 let spinning = false;
 let urlTimer;
 
-const newOption = (name = "") => ({ name, weight: 1 });
+const newOption = () => ({ name: "", weight: 1 });
 const activeOptions = () => config.options.filter((option) => option.name.trim());
 
 // --- Configuration and URL
@@ -104,18 +97,11 @@ function createRow(option, index) {
   name.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
-      insertOptions(index + 1, [newOption()]);
+      insertOption(index + 1);
     } else if (event.key === "Backspace" && !name.value && config.options.length > 1) {
       event.preventDefault();
       removeOption(index, Math.max(index - 1, 0));
     }
-  });
-  name.addEventListener("paste", (event) => {
-    const lines = event.clipboardData.getData("text").split(/\r?\n/).map(cleanName).filter(Boolean);
-    if (lines.length < 2) return;
-    event.preventDefault();
-    if (!name.value.trim()) config.options.splice(index, 1);
-    insertOptions(name.value.trim() ? index + 1 : index, lines.map(newOption));
   });
 
   weight.value = option.weight;
@@ -127,12 +113,10 @@ function createRow(option, index) {
   return row;
 }
 
-/** Inserts options and focuses the last one inserted. */
-function insertOptions(index, options) {
-  const inserted = options.slice(0, MAX_OPTIONS - config.options.length);
-  if (!inserted.length) return;
-  config.options.splice(index, 0, ...inserted);
-  renderOptions(index + inserted.length - 1);
+function insertOption(index) {
+  if (config.options.length >= MAX_OPTIONS) return;
+  config.options.splice(index, 0, newOption());
+  renderOptions(index);
   onConfigChange();
 }
 
@@ -204,20 +188,14 @@ async function closeResult() {
 
 // --- Sharing and sound
 
-async function share() {
+async function copyLink() {
   saveToUrl();
-  const url = location.href;
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-    // Rejects when the visitor closes the share sheet, which is fine.
-    await navigator.share({ title: document.title, url }).catch(() => {});
-    return;
-  }
   try {
-    await navigator.clipboard.writeText(url);
-    $("share").textContent = "Link copied";
-    setTimeout(() => ($("share").textContent = "Share link"), 2000);
+    await navigator.clipboard.writeText(location.href);
+    $("copy").textContent = "Copied";
+    setTimeout(() => ($("copy").textContent = "Copy link"), 2000);
   } catch {
-    prompt("Copy this link:", url);
+    prompt("Copy this link:", location.href);
   }
 }
 
@@ -231,7 +209,7 @@ $("title").addEventListener("input", (event) => {
   config.title = event.target.value;
   onConfigChange();
 });
-$("add").addEventListener("click", () => insertOptions(config.options.length, [newOption()]));
+$("add").addEventListener("click", () => insertOption(config.options.length));
 $("spin").addEventListener("click", spin);
 $("wheel").addEventListener("click", spin);
 $("again").addEventListener("click", async () => {
@@ -252,7 +230,7 @@ $("result").addEventListener("close", () => {
   resetView();
   $("spin").focus({ preventScroll: true });
 });
-$("share").addEventListener("click", share);
+$("copy").addEventListener("click", copyLink);
 $("sound").addEventListener("click", () => setSound(!sound.enabled));
 window.addEventListener("hashchange", loadFromUrl);
 

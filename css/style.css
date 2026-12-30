@@ -98,8 +98,13 @@ main {
 
 .actions {
   display: flex;
-  justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/* Equal widths, so that changing a label doesn't move the other buttons. */
+.actions .button {
+  flex: 1 1 0;
+  padding: 0 0.25rem;
 }
 
 .title {
@@ -118,15 +123,6 @@ main {
 .title::placeholder {
   color: var(--muted);
   opacity: 0.75;
-}
-
-/* Fixed widths, so that changing a label doesn't move the other buttons. */
-#sound {
-  width: 6.75rem;
-}
-
-#share {
-  width: 7.75rem;
 }
 
 /* Wheel */
@@ -343,11 +339,6 @@ main {
   opacity: 0.5;
 }
 
-.tip {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
 /* The lights stay down from the start of a spin until the result is closed, while
    the view slowly closes in on the pointer. */
 
@@ -470,6 +461,12 @@ body:has(.result[open]) {
     text-align: left;
   }
 
+  /* As wide as the options below. */
+  .actions {
+    flex: none;
+    width: 25rem;
+  }
+
   main {
     grid-template-columns: minmax(0, 1fr) 25rem;
     align-items: start;
@@ -484,8 +481,6 @@ body:has(.result[open]) {
 
 @media (max-width: 30rem) {
   .actions .button {
-    flex: 1 1 0;
-    padding: 0 0.25rem;
     font-size: 0.9375rem;
   }
 
